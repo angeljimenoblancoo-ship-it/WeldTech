@@ -56,7 +56,10 @@ export async function checkSupabaseConnection() {
 export async function loadWeldCatalogs() {
   if (!supabase) throw new Error('Supabase no está configurado.');
   const tables = ['weld_processes', 'weld_materials', 'weld_consumables', 'weld_positions', 'weld_joint_types'];
-  const results = await Promise.all(tables.map(table => supabase.from(table).select('*').eq('active', true).order('name')));
+  const results = await Promise.all(tables.map(table => {
+    const sortColumn = table === 'weld_consumables' ? 'classification' : 'name';
+    return supabase.from(table).select('*').eq('active', true).order(sortColumn);
+  }));
   const failed = results.find(result => result.error);
   if (failed) throw failed.error;
   return Object.fromEntries(tables.map((table, index) => [table, results[index].data ?? []]));
