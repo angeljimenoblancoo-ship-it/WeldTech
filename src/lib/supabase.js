@@ -76,3 +76,13 @@ export async function findVerifiedRecommendations({ processId, materialId, consu
   if (error) throw error;
   return data;
 }
+
+export async function findConsumableSpecification(consumableId) {
+  if (!supabase) throw new Error('Supabase no está configurado.');
+  const { data, error } = await supabase.from('weld_consumable_specs')
+    .select('*, source:weld_sources(title,publisher,edition,url,document_reference)')
+    .eq('status', 'verified').eq('consumable_id', consumableId)
+    .order('verified_at', { ascending: false }).limit(1).maybeSingle();
+  if (error) throw error;
+  return data;
+}

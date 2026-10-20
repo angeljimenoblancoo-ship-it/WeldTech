@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Bot, ChevronDown, ChevronRight, Clock3, Database, FileText, Flame, Gauge, Info, Menu, MessageCircle, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, X, Zap } from 'lucide-react';
 import './styles.css';
 import AdminPanel from './AdminPanel';
-import { checkSupabaseConnection, findVerifiedRecommendations, isSupabaseConfigured, loadWeldCatalogs, safeExternalUrl } from './lib/supabase';
+import { checkSupabaseConnection, findConsumableSpecification, findVerifiedRecommendations, isSupabaseConfigured, loadWeldCatalogs, safeExternalUrl } from './lib/supabase';
 const thicknesses = ['1.2 mm', '1.5 mm', '2.0 mm', '1/4″ · 6.35 mm', '3/8″ · 9.5 mm', '1/2″ · 12.7 mm'];
 
 function Brand({ onHome }) {
@@ -88,6 +88,7 @@ function App() {
   const [consumable, setConsumable] = useState('');
   const [consulted, setConsulted] = useState(false);
   const [recommendation, setRecommendation] = useState(null);
+  const [consumableSpec, setConsumableSpec] = useState(null);
   const [queryStatus, setQueryStatus] = useState('idle');
   const [chatOpen, setChatOpen] = useState(false);
   const [chatInput, setChatInput] = useState('');
@@ -129,18 +130,24 @@ function App() {
   useEffect(() => {
     if (chatOpen && chatMessagesRef.current) chatMessagesRef.current.scrollTo({ top: chatMessagesRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages, chatOpen]);
+  function resetConsultation() {
+    setConsulted(false); setRecommendation(null); setConsumableSpec(null); setQueryStatus('idle');
+  }
   function changeProcess(value) {
     const processId = catalogs?.weld_processes.find(row => row.id === value || row.code === value)?.id ?? value;
     setProcess(processId);
     setConsumable(catalogs?.weld_consumables.find(row => row.process_id === processId)?.id ?? '');
-    setConsulted(false); setRecommendation(null);
+    resetConsultation();
   }
   async function consultParameters() {
-    setConsulted(true); setQueryStatus('loading'); setRecommendation(null);
+    setConsulted(true); setQueryStatus('loading'); setRecommendation(null); setConsumableSpec(null);
     const thicknessMm = Number.parseFloat(thickness.match(/[\d.]+\s*mm/i)?.[0]);
     try {
-      const found = await findVerifiedRecommendations({ processId: process, materialId: material, consumableId: consumable, positionId: position, jointTypeId: joint, thicknessMm });
-      setRecommendation(found); setQueryStatus(found ? 'found' : 'empty');
+      const [found, spec] = await Promise.all([
+        findVerifiedRecommendations({ processId: process, materialId: material, consumableId: consumable, positionId: position, jointTypeId: joint, thicknessMm }),
+        findConsumableSpecification(consumable),
+      ]);
+      setRecommendation(found); setConsumableSpec(spec); setQueryStatus(found ? 'found' : spec ? 'specification' : 'empty');
     } catch { setQueryStatus('error'); }
   }
   function askBot(e) {
@@ -201,20 +208,23 @@ function App() {
         <section className="panel filter-panel"><div className="panel-title"><span className="panel-icon"><SlidersHorizontal size={18}/></span><div><h2>Datos del trabajo</h2><small>Define las condiciones de tu consulta</small></div><span className="step-pill">PASO 01</span></div>
           <div className="filter-form">
             <SelectField label="Proceso" icon={<Zap size={17}/>} value={process} options={(catalogs?.weld_processes ?? []).map(row => ({ value: row.id, label: row.code }))} onChange={changeProcess}/>
-            <SelectField label="Material" icon={<Database size={17}/>} value={material} options={(catalogs?.weld_materials ?? []).map(row => ({ value: row.id, label: row.name }))} onChange={value => { setMaterial(value); setConsulted(false); setRecommendation(null); }}/>
-            <SelectField label="Espesor" icon={<Activity size={17}/>} value={thickness} options={thicknesses} onChange={value => { setThickness(value); setConsulted(false); setRecommendation(null); }}/>
-            <SelectField label="Tipo de junta" icon={<ChevronRight size={17}/>} value={joint} options={(catalogs?.weld_joint_types ?? []).map(row => ({ value: row.id, label: row.name }))} onChange={value => { setJoint(value); setConsulted(false); setRecommendation(null); }}/>
-            <SelectField label="Posición" icon={<ArrowUpRight size={17}/>} value={position} options={(catalogs?.weld_positions ?? []).map(row => ({ value: row.id, label: `${row.code} · ${row.name}` }))} onChange={value => { setPosition(value); setConsulted(false); setRecommendation(null); }}/>
-            <SelectField label="Consumible" icon={<Flame size={17}/>} value={consumable} options={processConsumables.map(row => ({ value: row.id, label: `${row.classification} · ${row.diameter_mm ?? row.diameter_in ?? ''} mm` }))} onChange={value => { setConsumable(value); setConsulted(false); setRecommendation(null); }}/>
+            <SelectField label="Material" icon={<Database size={17}/>} value={material} options={(catalogs?.weld_materials ?? []).map(row => ({ value: row.id, label: row.name }))} onChange={value => { setMaterial(value); resetConsultation(); }}/>
+            <SelectField label="Espesor" icon={<Activity size={17}/>} value={thickness} options={thicknesses} onChange={value => { setThickness(value); resetConsultation(); }}/>
+            <SelectField label="Tipo de junta" icon={<ChevronRight size={17}/>} value={joint} options={(catalogs?.weld_joint_types ?? []).map(row => ({ value: row.id, label: row.name }))} onChange={value => { setJoint(value); resetConsultation(); }}/>
+            <SelectField label="Posición" icon={<ArrowUpRight size={17}/>} value={position} options={(catalogs?.weld_positions ?? []).map(row => ({ value: row.id, label: `${row.code} · ${row.name}` }))} onChange={value => { setPosition(value); resetConsultation(); }}/>
+            <SelectField label="Consumible" icon={<Flame size={17}/>} value={consumable} options={processConsumables.map(row => ({ value: row.id, label: `${row.classification} · ${row.diameter_mm ?? row.diameter_in ?? ''} mm${row.manufacturer ? ` · ${row.manufacturer}` : ''}` }))} onChange={value => { setConsumable(value); resetConsultation(); }}/>
           </div>
           <button className="button-primary submit-query" onClick={consultParameters} disabled={databaseStatus !== 'connected' || !process || !material || !joint || !position || !consumable}><Search size={18}/> Consultar parámetros <ArrowRight size={17}/></button>
           <div className="form-meta"><ShieldCheck size={14}/> Búsqueda de datos verificados <span/> Fuente técnica incluida</div>
         </section>
-        <section className="panel result-panel"><div className="panel-title result-title"><span className="panel-icon light"><FileText size={18}/></span><div><h2>Resultado de consulta</h2><small>{queryStatus === 'found' ? 'Recomendación con fuente verificada' : 'Los rangos aparecen solo si hay una coincidencia verificada'}</small></div><span className="result-status"><span/> {queryStatus === 'found' ? 'VERIFICADA' : queryStatus === 'loading' ? 'BUSCANDO' : 'SIN RESULTADO'}</span></div>
-          <div className="result-content"><div className="result-summary"><div className="result-emblem"><Zap size={23}/></div><div className="summary-copy"><span>{processRecord?.code ?? 'Proceso'} <i>·</i> {consumableRecord?.classification ?? 'Consumible'}</span><b>{materialRecord?.standard ?? materialRecord?.name ?? 'Material'} <i/> {thickness}</b></div><span className="ref-code">{queryStatus === 'found' ? 'WT / VERIFIED' : 'WT / REF'}</span></div>
+        <section className="panel result-panel"><div className="panel-title result-title"><span className="panel-icon light"><FileText size={18}/></span><div><h2>Resultado de consulta</h2><small>{queryStatus === 'found' ? 'Recomendación con fuente verificada' : queryStatus === 'specification' ? 'Referencia del fabricante; no sustituye un WPS' : 'Los rangos aparecen solo si hay una coincidencia verificada'}</small></div><span className="result-status"><span/> {queryStatus === 'found' ? 'VERIFICADA' : queryStatus === 'specification' ? 'FICHA TÉCNICA' : queryStatus === 'loading' ? 'BUSCANDO' : 'SIN RESULTADO'}</span></div>
+          <div className="result-content"><div className="result-summary"><div className="result-emblem"><Zap size={23}/></div><div className="summary-copy"><span>{processRecord?.code ?? 'Proceso'} <i>·</i> {consumableRecord?.classification ?? 'Consumible'}</span><b>{materialRecord?.standard ?? materialRecord?.name ?? 'Material'} <i/> {thickness}</b></div><span className="ref-code">{queryStatus === 'found' ? 'WT / VERIFIED' : queryStatus === 'specification' ? 'REF / FABRICANTE' : 'WT / REF'}</span></div>
             {queryStatus === 'found' && recommendation ? <>
               <div className="metric-grid"><Metric icon={<Gauge size={18}/>} label="Corriente" value={recommendation.current_min_a != null ? `${recommendation.current_min_a}–${recommendation.current_max_a} A` : 'No registrada'} note="ficha verificada"/><Metric icon={<Zap size={18}/>} label="Voltaje" value={recommendation.voltage_min_v != null ? `${recommendation.voltage_min_v}–${recommendation.voltage_max_v} V` : 'No registrado'} note="según la fuente"/><Metric icon={<Activity size={18}/>} label="Polaridad" value={recommendation.polarity ?? 'No registrada'} note="verificar equipo"/><Metric icon={<Flame size={18}/>} label="Protección" value={recommendation.shielding_gas ?? 'No registrada'} note="según ficha técnica"/></div>
               <div className="result-details"><div className="details-heading"><span className="details-icon"><BookOpen size={16}/></span><div><b>Fuente y condiciones</b><small>Vinculadas a este registro verificado</small></div></div><div className="detail-chips"><span><b>Junta</b>{jointRecord?.name}</span><span><b>Posición</b>{positionRecord?.code}</span><span><b>Espesor</b>{recommendation.thickness_min_mm}–{recommendation.thickness_max_mm} mm</span></div><p>{recommendation.technique_notes || 'Consulta la fuente técnica vinculada y confirma que corresponde al procedimiento y equipo de trabajo.'}</p><div className="source-links">{(recommendation.sources ?? []).map((entry, i) => entry.source && safeExternalUrl(entry.source.url) && <a key={i} href={safeExternalUrl(entry.source.url)} target="_blank" rel="noreferrer"><BookOpen size={14}/>{entry.source.title}{entry.source.edition ? ` · ${entry.source.edition}` : ''}<ArrowUpRight size={13}/></a>)}</div></div>
+            </> : queryStatus === 'specification' && consumableSpec ? <>
+              <div className="no-recommendation specification-notice"><span><Info size={18}/></span><div><b>No hay una recomendación verificada para esta unión</b><small>Encontramos rangos típicos de la ficha técnica de {consumableRecord?.manufacturer ?? 'este consumible'}. Son valores del producto, no parámetros aprobados para el material, espesor y junta seleccionados.</small></div></div>
+              <section className="manufacturer-spec"><div className="details-heading"><span className="details-icon"><BookOpen size={16}/></span><div><b>Rangos típicos del fabricante</b><small>{consumableRecord?.classification} · {consumableRecord?.diameter_mm ?? '—'} mm · {consumableSpec.position_scope}</small></div></div><div className="metric-grid"><Metric icon={<Zap size={18}/>} label="Corriente AC" value={consumableSpec.current_ac_min_a != null ? `${consumableSpec.current_ac_min_a}–${consumableSpec.current_ac_max_a} A` : 'No indicada'} note="según ficha técnica"/><Metric icon={<Activity size={18}/>} label="Corriente DC" value={consumableSpec.current_dc_min_a != null ? `${consumableSpec.current_dc_min_a}–${consumableSpec.current_dc_max_a} A` : 'No indicada'} note={consumableSpec.polarity ?? 'según ficha técnica'}/></div><p>{consumableSpec.technique_notes}</p>{consumableSpec.source && safeExternalUrl(consumableSpec.source.url) && <a className="manufacturer-source" href={safeExternalUrl(consumableSpec.source.url)} target="_blank" rel="noreferrer"><BookOpen size={14}/>{consumableSpec.source.title} · {consumableSpec.source.publisher} · {consumableSpec.source.edition}<ArrowUpRight size={13}/></a>}</section>
             </> : <div className={`no-recommendation ${queryStatus}`}><span><Info size={18}/></span><div><b>{queryStatus === 'loading' ? 'Buscando en recomendaciones verificadas…' : queryStatus === 'error' ? 'No se pudo completar la consulta' : consulted ? 'No hay coincidencia verificada para esta selección' : 'Completa los filtros y consulta la base técnica'}</b><small>{queryStatus === 'error' ? 'Inténtalo de nuevo en un momento.' : 'WeldTech no estima ni inventa valores. Revisa una ficha técnica del fabricante o consulta con personal calificado.'}</small>{queryStatus === 'empty' && <button onClick={() => navigate('Normas')}>Ver normas y fuentes <ArrowRight size={14}/></button>}</div></div>}
             <div className="result-caution"><Info size={16}/><p>Las recomendaciones no sustituyen un WPS aprobado, las instrucciones del fabricante ni el criterio de personal calificado.</p></div>
           </div>
