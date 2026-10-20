@@ -85,9 +85,13 @@
 @media(max-width:900px){.intro-row>p{font-size:14px}.standard-card p{font-size:10px}}
 @media(max-width:620px){.hero-content>p{font-size:14px}.hero-proof{font-size:10px}.intro-row>p{font-size:13px}.feature-copy small{font-size:12px}.process-info small{font-size:11px}.trust-strip small{font-size:10px}.footer-copy{font-size:10px}.footer-right{font-size:8px}.panel-title h2{font-size:14px}.panel-title small{font-size:10px}.field-label{font-size:11px}.select-wrap select{font-size:11px}.form-meta{font-size:9px}.summary-copy>b{font-size:9px}.result-caution p{font-size:9px}.standards-intro>p{font-size:11px}.standard-card p{font-size:11px}.standards-note p{font-size:10px}.standards-footer{font-size:8px}}
 .manufacturer-spec{margin:0 0 10px;padding:14px;background:#f4f7fa;border:1px solid #dfe7ed;border-radius:8px}
-.manufacturer-spec .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0 8px}
-.manufacturer-spec>p{margin:9px 0;color:#65788a;font-size:11px;line-height:1.6}
+.manufacturer-spec .metric-grid{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0 8px}
+.manufacturer-spec .metric{min-width:0}
+.manufacturer-spec .detail-chips{margin:10px 0 8px}
+.manufacturer-spec .spec-context{display:flex;align-items:flex-start;gap:7px;margin:7px 0 0;color:#54718b;font-size:9px;line-height:1.55}
+.manufacturer-spec .spec-context svg{flex:none;margin-top:1px;color:#46769a}
 .manufacturer-source{display:flex;align-items:center;gap:7px;width:fit-content;max-width:100%;color:#285d84;font-size:11px;text-decoration:none;line-height:1.5}
 .manufacturer-source:hover{text-decoration:underline}
 .specification-notice{margin-bottom:10px}
-@media(max-width:620px){.manufacturer-spec{padding:12px}.manufacturer-spec .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.manufacturer-spec>p,.manufacturer-source{font-size:10px}}
+@media(max-width:900px){.manufacturer-spec .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.manufacturer-spec{padding:12px}.manufacturer-spec .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.manufacturer-spec .spec-context,.manufacturer-source{font-size:10px}}
