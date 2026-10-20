@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Bot, ChevronDown, ChevronRight, Clock3, Database, FileText, Flame, Gauge, Info, Menu, MessageCircle, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, X, Zap } from 'lucide-react';
 import './styles.css';
@@ -8,6 +8,73 @@ const thicknesses = ['1.2 mm', '1.5 mm', '2.0 mm', '1/4″ · 6.35 mm', '3/8″ 
 
 function Brand({ onHome }) {
   return <button className="brand" onClick={onHome} aria-label="WeldTech, ir al inicio"><span className="brand-mark"><Flame size={22} strokeWidth={2.2}/></span><span><b>Weld<span>Tech</span></b><small>Parámetros de soldadura</small></span></button>;
+}
+
+function normalizeText(value) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+function getBotReply(prompt, context) {
+  const text = normalizeText(prompt);
+  const { processRecord, materialRecord, consumableRecord, thickness, jointRecord, positionRecord, recommendation } = context;
+  const process = processRecord?.code;
+  const consumable = consumableRecord?.classification;
+  const selected = `Para tu selección actual: ${process ?? 'proceso pendiente'}${consumable ? ` con ${consumable}` : ''}, ${materialRecord?.name ?? 'material pendiente'}, ${thickness}, junta ${jointRecord?.name ?? 'pendiente'} y posición ${positionRecord?.code ?? 'pendiente'}.`;
+
+  if (/^(hola|holi|buenas|buenos dias|buenas tardes|buenas noches|hey|oe)(\b|!|\.)/.test(text)) {
+    return '¡Hola! Soy WeldBot, el asistente de WeldTech. Te explico los procesos, filtros, consumibles y referencias. ¿Qué necesitas preparar?';
+  }
+  if (/(que puedes hacer|ayuda|como te uso|que sabes)/.test(text)) {
+    return 'Puedo explicarte SMAW y GMAW, ayudarte a entender los filtros, describir consumibles y orientarte sobre normas y seguridad. También puedo explicar el resultado que muestra WeldTech. No invento amperajes: esos datos aparecen solo cuando existe una recomendación verificada con fuente.';
+  }
+  if (/(epp|proteccion personal|seguridad|casco|careta|guantes|respiracion|humo|incendio|quemadura)/.test(text)) {
+    return 'Antes de soldar, sigue el procedimiento del taller y la evaluación de riesgos: usa careta con filtro adecuado, guantes y ropa resistente a chispas; protege a quienes estén cerca con cortinas, controla materiales combustibles y asegura ventilación apropiada. Para humos, espacios confinados o trabajos especiales, aplica las medidas específicas del centro de trabajo y consulta a la persona responsable de seguridad.';
+  }
+  if (/(defecto|porosidad|grieta|fisura|socav|salpicadura|falta de fusion|falta de penetracion)/.test(text)) {
+    return 'Defectos como porosidad, grietas, socavación o falta de fusión pueden relacionarse con limpieza, consumible, preparación de junta, técnica, protección gaseosa o parámetros. La causa depende del caso: detén y evalúa la unión según el procedimiento de inspección aplicable; no corrijas cambiando valores al azar.';
+  }
+  if (/(6011|7018|electrodo|consumible|alambre|er70s)/.test(text)) {
+    if (text.includes('6011')) return 'E6011 es una clasificación de electrodo revestido para SMAW. La compatibilidad, posición, polaridad y rango de corriente dependen de la ficha del fabricante y del procedimiento aprobado. Selecciona SMAW en los filtros para ver los consumibles disponibles.';
+    if (text.includes('7018')) return 'E7018 es una clasificación de electrodo revestido de bajo hidrógeno para SMAW. Su almacenamiento y acondicionamiento deben seguir la ficha del fabricante y el procedimiento aplicable. WeldTech no supone un rango de corriente sin una fuente verificada.';
+    if (text.includes('er70s')) return 'ER70S-6 es una clasificación común de alambre sólido para GMAW. El gas, diámetro, polaridad y rango de trabajo dependen de la ficha del producto, el equipo y el procedimiento. Selecciona GMAW para filtrar los alambres del catálogo.';
+    return 'El consumible depende del proceso, material, espesor, posición, junta y requisitos del procedimiento. En Parámetros elige primero SMAW o GMAW; la lista muestra solo consumibles asociados al proceso. Confirma la selección con la ficha del fabricante.';
+  }
+  if (/(smaw|electrodo revestido)/.test(text)) {
+    return 'SMAW es soldadura por arco con electrodo revestido. El electrodo aporta metal y su revestimiento genera protección durante la soldadura. En Parámetros, filtra el material, espesor, junta, posición y consumible; valida los valores con la ficha técnica y el WPS aplicable.';
+  }
+  if (/(gmaw|mig|mag|gas de proteccion)/.test(text)) {
+    return 'GMAW utiliza un alambre continuo y gas de protección; MIG/MAG son nombres de uso común según el gas empleado. La mezcla de gas, diámetro, polaridad y parámetros deben corresponder al consumible, el equipo y el procedimiento. Puedes revisar las opciones disponibles seleccionando GMAW.';
+  }
+  if (/(amper|corriente|voltaje|tension|velocidad|parametro|cuanto|rango)/.test(text)) {
+    if (!recommendation) return `${selected} Aún no hay una recomendación verificada para esta combinación. WeldTech no calcula ni estima valores: revisa la ficha exacta del consumible y el WPS aprobado, o consulta a personal calificado.`;
+    const values = [
+      recommendation.current_min_a != null ? `corriente ${recommendation.current_min_a}–${recommendation.current_max_a} A` : null,
+      recommendation.voltage_min_v != null ? `voltaje ${recommendation.voltage_min_v}–${recommendation.voltage_max_v} V` : null,
+      recommendation.polarity ? `polaridad ${recommendation.polarity}` : null,
+      recommendation.shielding_gas ? `gas ${recommendation.shielding_gas}` : null,
+    ].filter(Boolean);
+    const sources = (recommendation.sources ?? []).map(entry => entry.source?.title).filter(Boolean);
+    return `${selected} La recomendación verificada registra ${values.join('; ') || 'sin valores de parámetro'}${sources.length ? `. Fuente: ${sources.join(', ')}.` : '.'} Confirma que corresponde a tu equipo y procedimiento.`;
+  }
+  if (/(norma|aws|codigo|a5\.|d1\.)/.test(text)) {
+    return 'En Normas encontrarás referencias de AWS D1.1 para soldadura estructural en acero, AWS A5.1 para electrodos SMAW y AWS A5.18 para consumibles GMAW, además de fichas de fabricantes. Verifica siempre la edición que exige tu proyecto; la página es una guía y no reemplaza el texto oficial.';
+  }
+  if (/(posicion|1f|2f|3f|4f|plana|horizontal|vertical|sobrecabeza)/.test(text)) {
+    return 'La posición describe cómo se orienta la unión respecto al soldador y cambia la dificultad y las condiciones del procedimiento. En el catálogo, 1F es filete plano, 2F horizontal, 3F vertical y 4F sobrecabeza. Usa la posición real de trabajo y verifica que el consumible esté aprobado para ella.';
+  }
+  if (/(junta|filete|bisel|ranura|union)/.test(text)) {
+    return 'El tipo de junta describe la geometría de las piezas y la preparación de la unión; por ejemplo, filete o unión en borde. Selecciona la opción que corresponda al diseño real y al procedimiento aprobado. La geometría puede cambiar los requisitos de preparación y de inspección.';
+  }
+  if (/(espesor|milimetro|mm|pulgada)/.test(text)) {
+    return `El espesor debe corresponder al material real de la pieza. ${selected} La selección de espesor ayuda a filtrar referencias compatibles, pero no determina por sí sola el amperaje; también influyen consumible, posición, junta, equipo y procedimiento.`;
+  }
+  if (/(material|acero|inoxidable|aluminio)/.test(text)) {
+    return 'El material debe identificarse por su especificación o grado, no solo por su apariencia. La compatibilidad con el consumible y el procedimiento depende de composición, espesor, junta y requisitos del trabajo. Si no conoces el grado, consulta planos, certificados o a personal técnico antes de soldar.';
+  }
+  if (/(resultado|seleccion|elegi|elegido|filtros|consultar|consulta|base de datos)/.test(text)) {
+    return `${selected} Completa los filtros y pulsa “Consultar parámetros”. Si existe una coincidencia verificada, verás sus valores y fuente. Si no aparece, consulta la ficha del fabricante o el WPS; WeldTech no completa datos faltantes por estimación.`;
+  }
+  return 'Puedo ayudarte con procesos SMAW/GMAW, consumibles E6011, E7018 y ER70S-6, filtros de espesor/junta/posición, normas AWS o seguridad básica. ¿Cuál de esos temas quieres revisar? Para un tema técnico específico, dime el proceso, consumible y condición que tienes.';
 }
 
 function App() {
@@ -24,6 +91,7 @@ function App() {
   const [queryStatus, setQueryStatus] = useState('idle');
   const [chatOpen, setChatOpen] = useState(false);
   const [chatInput, setChatInput] = useState('');
+  const chatMessagesRef = useRef(null);
   const [messages, setMessages] = useState([{ from: 'bot', text: '¡Hola! Soy WeldBot. Puedo ayudarte a navegar la consulta y explicar los datos que aparecen. ¿Qué necesitas saber?' }]);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [databaseStatus, setDatabaseStatus] = useState(isSupabaseConfigured ? 'checking' : 'not-configured');
@@ -58,6 +126,9 @@ function App() {
   const positionRecord = catalogs?.weld_positions.find(row => row.id === position);
   const jointRecord = catalogs?.weld_joint_types.find(row => row.id === joint);
   const processConsumables = catalogs?.weld_consumables.filter(row => row.process_id === process) ?? [];
+  useEffect(() => {
+    if (chatOpen && chatMessagesRef.current) chatMessagesRef.current.scrollTo({ top: chatMessagesRef.current.scrollHeight, behavior: 'smooth' });
+  }, [messages, chatOpen]);
   function changeProcess(value) {
     const processId = catalogs?.weld_processes.find(row => row.id === value || row.code === value)?.id ?? value;
     setProcess(processId);
@@ -76,12 +147,7 @@ function App() {
     e?.preventDefault();
     const prompt = chatInput.trim();
     if (!prompt) return;
-    const lower = prompt.toLowerCase();
-    let reply = 'Puedo orientarte sobre cómo usar los filtros, los procesos SMAW y GMAW, los consumibles o las referencias técnicas. Para recomendar valores de trabajo, usa la consulta de parámetros y valida el resultado con la ficha del fabricante.';
-    if (lower.includes('6011') || lower.includes('7018') || lower.includes('electrodo')) reply = 'E6011 y E7018 son consumibles SMAW incluidos en la propuesta inicial. La página filtra el rango de corriente por espesor y posición. El rango final debe contrastarse con la ficha técnica del electrodo y las condiciones reales.';
-    else if (lower.includes('gmaw') || lower.includes('mig') || lower.includes('gas')) reply = 'GMAW usa alambre continuo y gas de protección. En WeldTech puedes filtrar los consumibles activos del catálogo. La mezcla de gas y sus parámetros dependen del fabricante, el equipo y las condiciones del trabajo.';
-    else if (lower.includes('norma') || lower.includes('aws')) reply = 'En Normas encontrarás AWS D1.1 para soldadura estructural de acero, AWS A5.1 para electrodos SMAW y AWS A5.18 para alambres GMAW, junto con fichas técnicas de fabricantes.';
-    else if (lower.includes('parámetro') || lower.includes('parametro') || lower.includes('corriente') || lower.includes('amper')) reply = recommendation ? `La base de datos tiene una recomendación verificada para la selección actual: ${recommendation.current_min_a ?? '—'}–${recommendation.current_max_a ?? '—'} A. Revisa las fuentes que aparecen en la ficha y confirma el procedimiento aplicable.` : 'Aún no hay una recomendación verificada guardada para esas condiciones. WeldTech no calcula valores estimados; consulta la ficha del fabricante o contacta a personal calificado.';
+    const reply = getBotReply(prompt, { processRecord, materialRecord, consumableRecord, thickness, jointRecord, positionRecord, recommendation });
     setMessages(prev => [...prev, { from: 'user', text: prompt }, { from: 'bot', text: reply }]);
     setChatInput('');
   }
@@ -169,7 +235,7 @@ function App() {
     <footer className="site-footer"><div className="footer-inner"><Brand onHome={() => navigate('Inicio')}/><span className="footer-copy">Información de referencia para preparar consultas de soldadura.</span><span className="footer-right">WELDTECH <i/> SOLDADURA CON CRITERIO</span></div></footer>
 
     <button className={`chat-fab ${chatOpen ? 'is-open' : ''}`} onClick={() => setChatOpen(!chatOpen)} aria-label={chatOpen ? 'Cerrar asistente' : 'Abrir asistente WeldBot'}>{chatOpen ? <X size={21}/> : <><MessageCircle size={19}/><span className="chat-fab-label">WeldBot</span></>}</button>
-    {chatOpen && <section className="chat-panel" aria-label="Asistente WeldBot"><div className="chat-head"><div className="bot-avatar"><Bot size={19}/></div><div><b>WeldBot</b><small><span/> Asistente informativo</small></div><button onClick={() => setChatOpen(false)} aria-label="Cerrar"><X size={17}/></button></div><div className="chat-warning"><Info size={13}/> No reemplaza fichas técnicas ni un procedimiento aprobado.</div><div className="chat-messages">{messages.map((m,i)=><div key={i} className={`chat-message ${m.from}`}>{m.from === 'bot' && <span className="message-avatar"><Bot size={13}/></span>}<p>{m.text}</p></div>)}</div><div className="suggestions"><button onClick={() => setChatInput('¿Qué diferencia hay entre SMAW y GMAW?')}>SMAW vs GMAW</button><button onClick={() => setChatInput('¿Qué normas incluye WeldTech?')}>Normas incluidas</button></div><form className="chat-input" onSubmit={askBot}><input value={chatInput} onChange={e=>setChatInput(e.target.value)} placeholder="Escribe tu pregunta…" aria-label="Escribe tu pregunta"/><button type="submit" aria-label="Enviar"><Send size={16}/></button></form></section>}
+    {chatOpen && <section className="chat-panel" aria-label="Asistente WeldBot"><div className="chat-head"><div className="bot-avatar"><Bot size={19}/></div><div><b>WeldBot</b><small><span/> Asistente informativo</small></div><button onClick={() => setChatOpen(false)} aria-label="Cerrar"><X size={19}/></button></div><div className="chat-warning"><Info size={15}/> Orientación general; valida con ficha técnica y WPS.</div><div className="chat-messages" ref={chatMessagesRef} aria-live="polite" aria-relevant="additions text">{messages.map((m,i)=><div key={i} className={`chat-message ${m.from}`}>{m.from === 'bot' && <span className="message-avatar"><Bot size={15}/></span>}<p>{m.text}</p></div>)}</div><div className="suggestions"><button onClick={() => setChatInput('¿Qué diferencia hay entre SMAW y GMAW?')}>SMAW vs GMAW</button><button onClick={() => setChatInput('¿Qué EPP debo usar?')}>Seguridad</button><button onClick={() => setChatInput('¿Qué normas incluye WeldTech?')}>Normas</button></div><form className="chat-input" onSubmit={askBot}><input value={chatInput} onChange={e=>setChatInput(e.target.value)} placeholder="Escribe tu pregunta…" aria-label="Escribe tu pregunta"/><button type="submit" aria-label="Enviar" disabled={!chatInput.trim()}><Send size={18}/></button></form></section>}
   </div>;
 }
 
