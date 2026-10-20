@@ -27,3 +27,60 @@
 .chat-input button{width:40px;height:40px}
 .chat-input button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:620px){.chat-panel{right:10px;bottom:69px;width:calc(100vw - 20px);height:min(520px,calc(100dvh - 90px));}.chat-warning{font-size:10px}.chat-message p{font-size:13px}.suggestions button{font-size:10px}}
+
+/* Readability pass across the full site */
+.brand small{font-size:11px}
+.nav-link{font-size:14px}
+.admin-link{font-size:12px}
+.eyebrow,.section-kicker{font-size:10px}
+.hero-content>p{font-size:16px}
+.hero-proof{font-size:11px}
+.float-head,.float-line,.float-foot{font-size:10px}
+.float-process b{font-size:13px}
+.float-tag{font-size:9px}
+.float-range>span{font-size:10px}
+.intro-row>p{font-size:14px}
+.feature-copy b{font-size:15px}
+.feature-copy small{font-size:12px}
+.process-visual small{font-size:9px}
+.process-info b{font-size:16px}
+.process-info small{font-size:12px}
+.trust-strip b{font-size:12px}
+.trust-strip small{font-size:11px}
+.trust-strip button,.below-note button,.standards-note button{font-size:11px}
+.footer-copy{font-size:11px}
+.footer-right{font-size:9px}
+.panel-title h2{font-size:15px}
+.panel-title small{font-size:10px}
+.step-pill,.result-status{font-size:8px}
+.field-label{font-size:12px}
+.select-wrap select{font-size:12px}
+.submit-query{font-size:14px}
+.form-meta{font-size:10px}
+.summary-copy>span{font-size:15px}
+.summary-copy>b{font-size:10px}
+.ref-code{font-size:9px}
+.metric small{font-size:9px}
+.metric b{font-size:14px}
+.metric em{font-size:8px}
+.details-heading b{font-size:12px}
+.details-heading small{font-size:10px}
+.detail-chips span{font-size:9px}
+.result-details>p,.result-caution p{font-size:10px}
+.source-links a{font-size:11px}
+.below-note{font-size:9px}
+.standards-intro>p{font-size:12px}
+.standard-type{font-size:8px}
+.standard-card h3{font-size:15px}
+.standard-code{font-size:10px}
+.standard-card p{font-size:10px}
+.standard-bottom{font-size:8px}
+.standard-bottom a{font-size:9px}
+.standards-note b{font-size:12px}
+.standards-note p{font-size:10px}
+.standards-footer{font-size:9px}
+.no-recommendation b{font-size:15px}
+.no-recommendation small{font-size:13px}
+.no-recommendation button{font-size:12px}
+@media(max-width:900px){.intro-row>p{font-size:14px}.standard-card p{font-size:10px}}
+@media(max-width:620px){.hero-content>p{font-size:14px}.hero-proof{font-size:10px}.intro-row>p{font-size:13px}.feature-copy small{font-size:12px}.process-info small{font-size:11px}.trust-strip small{font-size:10px}.footer-copy{font-size:10px}.footer-right{font-size:8px}.panel-title h2{font-size:14px}.panel-title small{font-size:10px}.field-label{font-size:11px}.select-wrap select{font-size:11px}.form-meta{font-size:9px}.summary-copy>b{font-size:9px}.result-caution p{font-size:9px}.standards-intro>p{font-size:11px}.standard-card p{font-size:11px}.standards-note p{font-size:10px}.standards-footer{font-size:8px}}
