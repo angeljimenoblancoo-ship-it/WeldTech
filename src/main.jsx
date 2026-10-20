@@ -13,7 +13,6 @@ function Brand({ onHome }) {
 function App() {
   const [page, setPage] = useState('Inicio');
   const [catalogs, setCatalogs] = useState(null);
-  const [catalogError, setCatalogError] = useState('');
   const [process, setProcess] = useState('');
   const [material, setMaterial] = useState('');
   const [thickness, setThickness] = useState(thicknesses[4]);
@@ -36,13 +35,20 @@ function App() {
       .then(([, data]) => {
         if (!active) return;
         setCatalogs(data); setDatabaseStatus('connected');
-        setProcess(current => current || data.weld_processes[0]?.id || '');
+        const preferredProcess = data.weld_processes.find(row => row.id === process || row.code === process) ?? data.weld_processes[0];
+        setProcess(current => data.weld_processes.some(row => row.id === current) ? current : (preferredProcess?.id ?? ''));
         setMaterial(current => current || data.weld_materials[0]?.id || '');
         setJoint(current => current || data.weld_joint_types[0]?.id || '');
         setPosition(current => current || data.weld_positions[0]?.id || '');
-        setConsumable(current => current || data.weld_consumables[0]?.id || '');
+        setConsumable(current => {
+          const selectedProcess = data.weld_processes.find(row => row.id === process || row.code === process) ?? preferredProcess;
+          const existing = data.weld_consumables.find(row => row.id === current);
+          return existing?.process_id === selectedProcess?.id
+            ? current
+            : (data.weld_consumables.find(row => row.process_id === selectedProcess?.id)?.id ?? '');
+        });
       })
-      .catch(error => { if (active) { setDatabaseStatus('error'); setCatalogError(error.message); } });
+      .catch(() => { if (active) setDatabaseStatus('error'); });
     return () => { active = false; };
   }, []);
 
@@ -52,14 +58,19 @@ function App() {
   const positionRecord = catalogs?.weld_positions.find(row => row.id === position);
   const jointRecord = catalogs?.weld_joint_types.find(row => row.id === joint);
   const processConsumables = catalogs?.weld_consumables.filter(row => row.process_id === process) ?? [];
-  function changeProcess(value) { setProcess(value); setConsumable(catalogs?.weld_consumables.find(row => row.process_id === value)?.id ?? ''); setConsulted(false); setRecommendation(null); }
+  function changeProcess(value) {
+    const processId = catalogs?.weld_processes.find(row => row.id === value || row.code === value)?.id ?? value;
+    setProcess(processId);
+    setConsumable(catalogs?.weld_consumables.find(row => row.process_id === processId)?.id ?? '');
+    setConsulted(false); setRecommendation(null);
+  }
   async function consultParameters() {
     setConsulted(true); setQueryStatus('loading'); setRecommendation(null);
     const thicknessMm = Number.parseFloat(thickness.match(/[\d.]+\s*mm/i)?.[0]);
     try {
       const found = await findVerifiedRecommendations({ processId: process, materialId: material, consumableId: consumable, positionId: position, jointTypeId: joint, thicknessMm });
       setRecommendation(found); setQueryStatus(found ? 'found' : 'empty');
-    } catch (error) { setCatalogError(error.message); setQueryStatus('error'); }
+    } catch { setQueryStatus('error'); }
   }
   function askBot(e) {
     e?.preventDefault();
@@ -138,12 +149,12 @@ function App() {
             {queryStatus === 'found' && recommendation ? <>
               <div className="metric-grid"><Metric icon={<Gauge size={18}/>} label="Corriente" value={recommendation.current_min_a != null ? `${recommendation.current_min_a}–${recommendation.current_max_a} A` : 'No registrada'} note="ficha verificada"/><Metric icon={<Zap size={18}/>} label="Voltaje" value={recommendation.voltage_min_v != null ? `${recommendation.voltage_min_v}–${recommendation.voltage_max_v} V` : 'No registrado'} note="según la fuente"/><Metric icon={<Activity size={18}/>} label="Polaridad" value={recommendation.polarity ?? 'No registrada'} note="verificar equipo"/><Metric icon={<Flame size={18}/>} label="Protección" value={recommendation.shielding_gas ?? 'No registrada'} note="según ficha técnica"/></div>
               <div className="result-details"><div className="details-heading"><span className="details-icon"><BookOpen size={16}/></span><div><b>Fuente y condiciones</b><small>Vinculadas a este registro verificado</small></div></div><div className="detail-chips"><span><b>Junta</b>{jointRecord?.name}</span><span><b>Posición</b>{positionRecord?.code}</span><span><b>Espesor</b>{recommendation.thickness_min_mm}–{recommendation.thickness_max_mm} mm</span></div><p>{recommendation.technique_notes || 'Consulta la fuente técnica vinculada y confirma que corresponde al procedimiento y equipo de trabajo.'}</p><div className="source-links">{(recommendation.sources ?? []).map((entry, i) => entry.source && safeExternalUrl(entry.source.url) && <a key={i} href={safeExternalUrl(entry.source.url)} target="_blank" rel="noreferrer"><BookOpen size={14}/>{entry.source.title}{entry.source.edition ? ` · ${entry.source.edition}` : ''}<ArrowUpRight size={13}/></a>)}</div></div>
-            </> : <div className={`no-recommendation ${queryStatus}`}><span><Info size={18}/></span><div><b>{queryStatus === 'loading' ? 'Buscando en recomendaciones verificadas…' : queryStatus === 'error' ? 'No se pudo completar la consulta' : consulted ? 'No hay coincidencia verificada para esta selección' : 'Completa los filtros y consulta la base técnica'}</b><small>{queryStatus === 'error' ? catalogError : 'WeldTech no estima ni inventa valores. Revisa una ficha técnica del fabricante o consulta con personal calificado.'}</small>{queryStatus === 'empty' && <button onClick={() => navigate('Normas')}>Ver normas y fuentes <ArrowRight size={14}/></button>}</div></div>}
+            </> : <div className={`no-recommendation ${queryStatus}`}><span><Info size={18}/></span><div><b>{queryStatus === 'loading' ? 'Buscando en recomendaciones verificadas…' : queryStatus === 'error' ? 'No se pudo completar la consulta' : consulted ? 'No hay coincidencia verificada para esta selección' : 'Completa los filtros y consulta la base técnica'}</b><small>{queryStatus === 'error' ? 'Inténtalo de nuevo en un momento.' : 'WeldTech no estima ni inventa valores. Revisa una ficha técnica del fabricante o consulta con personal calificado.'}</small>{queryStatus === 'empty' && <button onClick={() => navigate('Normas')}>Ver normas y fuentes <ArrowRight size={14}/></button>}</div></div>}
             <div className="result-caution"><Info size={16}/><p>Las recomendaciones no sustituyen un WPS aprobado, las instrucciones del fabricante ni el criterio de personal calificado.</p></div>
           </div>
         </section>
       </div>
-      <div className="below-note"><span className="note-line"/><span>{databaseStatus === 'connected' ? 'SUPABASE CONECTADO · LOS RESULTADOS USAN SOLO RECOMENDACIONES VERIFICADAS.' : databaseStatus === 'checking' ? 'CONECTANDO A SUPABASE…' : databaseStatus === 'error' ? `SUPABASE NO DISPONIBLE · ${catalogError}` : 'SUPABASE AÚN NO ESTÁ CONFIGURADO.'}</span><button onClick={() => navigate('Normas')}>Revisar referencias <ArrowRight size={14}/></button></div></div>
+      <div className="below-note"><span className="note-line"/><span>Consulta referencias técnicas y valida cada procedimiento antes de soldar.</span><button onClick={() => navigate('Normas')}>Revisar referencias <ArrowRight size={14}/></button></div></div>
     </main>}
 
     {page === 'Normas' && <main className="inner-page standards-page">
