@@ -23,9 +23,11 @@ Estas variables se entregan al navegador y deben ser únicamente la URL y la cla
 
 No asignes el rol con `user_metadata`: el usuario puede editar ese campo. Tampoco añadas una clave secreta al frontend. RLS permite operaciones administrativas solo si el token contiene `app_metadata.role = admin`.
 
-## Publicar recomendaciones
+## Fuentes y recomendaciones
 
 Admin permite guardar los datos con estado `draft` y registrar una ficha de fabricante. El borrador no se muestra en la consulta pública. Revisa cuidadosamente la fuente, fabricante, revisión, consumible y condiciones; solo después pulsa **Publicar verificada**. Esa acción debe realizarla una persona competente. Los valores deben corresponder al producto y alcance exactos del trabajo. Una recomendación no reemplaza un WPS aprobado.
+
+La matriz de las tablas 4–7 del documento `diseño de la pagina web.docx` está cargada con estado `project_reference`. La interfaz la identifica como una propuesta del proyecto pendiente de validación, separada de las filas `verified`. Incluye los rangos por espesor y posición para E6011, E7018 y ER70S-6 en diámetros 0.8 y 1.0 mm. La mezcla M21 80% Ar / 20% CO₂ se muestra como referencia para GMAW y debe confirmarse con la ficha exacta del alambre y el procedimiento.
 
 ## Publicar en Vercel
 
@@ -38,8 +40,8 @@ Vercel detecta Vite. El comando de compilación es `npm run build` y la carpeta 
 
 ## Alcance y seguridad
 
-- El público consulta catálogos activos y recomendaciones cuyo estado sea `verified`.
+- El público consulta catálogos activos, recomendaciones `verified` y referencias `project_reference`, que la interfaz marca como preliminares.
 - Solo usuarios con sesión y el claim confiable `app_metadata.role = admin` pueden administrar filas.
 - Los borradores no aparecen en resultados.
 - Las tablas expuestas tienen RLS activado y los grants están limitados a los roles necesarios.
-- La base tiene catálogos de SMAW y GMAW, acero ASTM A36, consumibles, posiciones y juntas. No tiene fuentes cargadas ni recomendaciones verificadas todavía; los resultados públicos permanecerán vacíos hasta registrar y validar los primeros datos.
+- La base incluye catálogos de SMAW y GMAW, ASTM A36, consumibles, posiciones, juntas y la matriz inicial del documento del proyecto.

@@ -95,3 +95,4 @@
 .specification-notice{margin-bottom:10px}
 @media(max-width:900px){.manufacturer-spec .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.manufacturer-spec{padding:12px}.manufacturer-spec .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.manufacturer-spec .spec-context,.manufacturer-source{font-size:10px}}
+.status-chip.project_reference{background:#eaf1f8;color:#315f83}

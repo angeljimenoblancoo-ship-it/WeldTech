@@ -65,16 +65,20 @@ export async function loadWeldCatalogs() {
   return Object.fromEntries(tables.map((table, index) => [table, results[index].data ?? []]));
 }
 
-export async function findVerifiedRecommendations({ processId, materialId, consumableId, positionId, jointTypeId, thicknessMm }) {
+export async function findRecommendations({ processId, materialId, consumableId, positionId, jointTypeId, thicknessMm }) {
   if (!supabase) throw new Error('Supabase no está configurado.');
-  const { data, error } = await supabase.from('weld_recommendations')
+  const query = status => supabase.from('weld_recommendations')
     .select('*, sources:weld_recommendation_sources(source:weld_sources(title,publisher,edition,url,document_reference))')
-    .eq('status', 'verified').eq('process_id', processId).eq('material_id', materialId)
+    .eq('status', status).eq('process_id', processId).eq('material_id', materialId)
     .eq('consumable_id', consumableId).eq('position_id', positionId).eq('joint_type_id', jointTypeId)
     .lte('thickness_min_mm', thicknessMm).gte('thickness_max_mm', thicknessMm)
     .order('updated_at', { ascending: false }).limit(1).maybeSingle();
-  if (error) throw error;
-  return data;
+  const verified = await query('verified');
+  if (verified.error) throw verified.error;
+  if (verified.data) return verified.data;
+  const project = await query('project_reference');
+  if (project.error) throw project.error;
+  return project.data;
 }
 
 export async function findConsumableSpecification(consumableId) {
