@@ -1,9 +1,10 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Bot, ChevronDown, ChevronRight, Clock3, Database, FileText, Flame, Gauge, Info, Menu, MessageCircle, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, X, Zap } from 'lucide-react';
+import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Bot, ChevronDown, ChevronRight, Clock3, Database, FileText, Flame, Gauge, Info, Menu, MessageCircle, ScanSearch, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, X, Zap } from 'lucide-react';
 import './styles.css';
 import AdminPanel from './AdminPanel';
 const WorkshopTools = lazy(() => import('./WorkshopTools'));
+const InspectionGuide = lazy(() => import('./InspectionGuide'));
 import { checkSupabaseConnection, findConsumableSpecification, findRecommendations, isSupabaseConfigured, loadWeldCatalogs, safeExternalUrl } from './lib/supabase';
 const thicknesses = ['1.2 mm', '1.5 mm', '2.0 mm', '1/8″ · 3.2 mm', '1/4″ · 6.35 mm', '3/8″ · 9.5 mm', '1/2″ · 12.7 mm'];
 
@@ -192,7 +193,7 @@ function App() {
       <div className="nav-inner"><Brand onHome={() => navigate('Inicio')}/>
         <button className="mobile-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Abrir navegación">{mobileMenu ? <X/> : <Menu/>}</button>
         <nav className={mobileMenu ? 'nav-links open' : 'nav-links'} aria-label="Navegación principal">
-          {[['Inicio', <span className="nav-home">⌂</span>], ['Parámetros', <SlidersHorizontal size={17}/>], ['Normas', <FileText size={17}/>], ['Taller', <Activity size={17}/>]].map(([label, icon]) => <button key={label} className={`nav-link ${page === label ? 'active' : ''}`} onClick={() => navigate(label)}>{icon}<span>{label}</span></button>)}
+          {[['Inicio', <span className="nav-home">⌂</span>], ['Parámetros', <SlidersHorizontal size={17}/>], ['Normas', <FileText size={17}/>], ['Inspección', <ScanSearch size={17}/>], ['Taller', <Activity size={17}/>]].map(([label, icon]) => <button key={label} className={`nav-link ${page === label ? 'active' : ''}`} onClick={() => navigate(label)}>{icon}<span>{label}</span></button>)}
         </nav>
         <button className="admin-link" title="Administración" onClick={() => navigate('Admin')}><span className="admin-dot"/><span>Admin</span></button>
       </div>
@@ -265,6 +266,8 @@ function App() {
         <div className="standards-footer"><span><Clock3 size={14}/> Verifica siempre la edición vigente de cada norma.</span><span>WELDTECH · CENTRO DE REFERENCIAS</span></div>
       </div>
     </main>}
+
+    {page === 'Inspección' && <Suspense fallback={<main className="inner-page"><div className="page-container">Cargando guía de inspección…</div></main>}><InspectionGuide onNavigate={navigate}/></Suspense>}
 
     {page === 'Taller' && <Suspense fallback={<main className="inner-page"><div className="page-container">Cargando herramientas del taller…</div></main>}><WorkshopTools selection={{
       process: processRecord?.code ?? '',

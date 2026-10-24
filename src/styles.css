@@ -97,6 +97,23 @@
 @media(max-width:620px){.manufacturer-spec{padding:12px}.manufacturer-spec .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.manufacturer-spec .spec-context,.manufacturer-source{font-size:10px}}
 .status-chip.project_reference{background:#eaf1f8;color:#315f83}
 
+/* Standalone pocket guide for visual weld inspection */
+.inspection-banner{background:linear-gradient(110deg,#eaf1f7 0%,#eaf1f7 49%,#d9e6ef 100%)}
+.inspection-banner .banner-content{color:#122a43}.inspection-banner .banner-content p{color:#5f758b}.inspection-banner .banner-art{color:#f77b25}
+.inspection-container{padding-top:28px;padding-bottom:58px}
+.inspection-intro{display:flex;gap:13px;align-items:flex-start;margin:0 0 20px;padding:17px 19px;background:#edf4f9;border:1px solid #d7e4ed;border-radius:10px;color:#31536f}
+.inspection-intro-icon{display:grid;place-items:center;width:37px;height:37px;flex:none;border-radius:10px;background:#dce9f2;color:#315f83}
+.inspection-intro b,.inspection-note b{display:block;color:#183a56;font:700 14px 'Manrope',sans-serif}.inspection-intro p,.inspection-note p{margin:5px 0 0;color:#637b90;font-size:12px;line-height:1.6}
+.inspection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.inspection-card{overflow:hidden;border:1px solid #dce5ed;border-radius:11px;background:#fff;box-shadow:0 7px 22px rgba(17,42,67,.04)}
+.inspection-sketch{display:block;width:100%;height:auto;min-height:120px;padding:9px 12px 4px;background:linear-gradient(180deg,#f5f8fa,#edf3f7);border-bottom:1px solid #e2e9ee}
+.inspection-card-body{padding:17px 19px 18px}.inspection-label{display:flex;align-items:center;gap:6px;color:#bd642b;font-size:10px;font-weight:800;letter-spacing:.035em;text-transform:uppercase}
+.inspection-card h2{margin:7px 0;color:#173752;font:800 19px/1.25 'Manrope',sans-serif}.inspection-card-body>p{margin:0 0 14px;color:#61788c;font-size:12px;line-height:1.55}
+.inspection-detail{padding:11px 12px;border-radius:7px;background:#f5f8fa}.inspection-detail+.inspection-detail{margin-top:8px}.inspection-detail>b{color:#294b67;font-size:11px}.inspection-detail p{margin:5px 0 0;color:#63788b;font-size:11px;line-height:1.5}.inspection-detail ul{margin:6px 0 0;padding-left:17px;color:#526b80;font-size:11px;line-height:1.5}.inspection-detail li+li{margin-top:4px}
+.inspection-note{display:flex;align-items:flex-start;gap:11px;margin-top:18px;padding:15px 17px;border:1px solid #f0d9c8;border-radius:9px;background:#fff8f2}.inspection-note>span{color:#c86b2c}.inspection-note>div{flex:1}.inspection-note p{color:#795f4e}.inspection-note button{display:flex;align-items:center;gap:6px;flex:none;border:0;background:none;color:#bf5f20;font-size:11px;font-weight:800}
+.inspection-footer{display:flex;align-items:center;gap:8px;margin-top:16px;color:#74889a;font-size:11px}.inspection-footer svg{color:#47718e;flex:none}
+@media(max-width:760px){.inspection-grid{grid-template-columns:1fr}.inspection-container{padding:18px 14px 40px}.inspection-card-body{padding:15px}.inspection-note{flex-wrap:wrap}.inspection-note>div{min-width:calc(100% - 34px)}.inspection-note button{margin-left:29px}}
+
 /* Practical workshop tools */
 .workshop-banner{background:linear-gradient(110deg,#eaf1f7 0%,#eaf1f7 49%,#d9e6ef 100%)}
 .workshop-banner .banner-content{color:#122a43}
