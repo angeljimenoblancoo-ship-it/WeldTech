@@ -7,6 +7,34 @@ const WorkshopTools = lazy(() => import('./WorkshopTools'));
 const InspectionGuide = lazy(() => import('./InspectionGuide'));
 import { checkSupabaseConnection, findConsumableSpecification, findRecommendations, isSupabaseConfigured, loadWeldCatalogs, safeExternalUrl } from './lib/supabase';
 const thicknesses = ['1.2 mm', '1.5 mm', '2.0 mm', '1/8″ · 3.2 mm', '1/4″ · 6.35 mm', '3/8″ · 9.5 mm', '1/2″ · 12.7 mm'];
+const safetyByProcess = {
+  SMAW: [
+    ['Portaelectrodos', 'Verifica que el aislamiento esté íntegro, sin grietas ni partes conductoras expuestas.'],
+    ['Cables de soldadura', 'Inspecciona que no tengan cortes, empalmes deficientes ni conductores expuestos.'],
+    ['Extracción de humos', 'Mantén ventilación adecuada o extracción localizada para evitar acumulación de humos.'],
+    ['Humos del electrodo', 'Presta atención a los humos de revestimientos como E6011 y E7018.'],
+    ['Protección personal', 'Usa careta con filtro adecuado, guantes de cuero, ropa resistente a chispas y calzado de seguridad.'],
+    ['Riesgo de incendio', 'Retira materiales inflamables y mantén un extintor apropiado cerca del área.'],
+    ['Conexión eléctrica', 'Comprueba las conexiones de la máquina y que el cable de retorno esté instalado correctamente.'],
+  ],
+  GMAW: [
+    ['Mangueras de gas', 'Revisa que no tengan grietas, cortes ni conexiones flojas que puedan ocasionar fugas.'],
+    ['Regulador y caudalímetro', 'Verifica su estado y funcionamiento para controlar el suministro del gas de protección.'],
+    ['Cilindro de gas', 'Mantenlo vertical, asegurado y alejado de fuentes de calor y posibles golpes.'],
+    ['Detección de fugas', 'Comprueba la estanqueidad con un detector apropiado; no uses una llama.'],
+    ['Antorcha de soldadura', 'Revisa la boquilla, el difusor y el cuello para evitar obstrucciones.'],
+    ['Extracción de humos', 'Usa ventilación adecuada o extracción localizada para controlar los humos.'],
+    ['Protección personal', 'Usa careta, guantes, ropa de protección y calzado de seguridad adecuados.'],
+    ['Seguridad eléctrica', 'Inspecciona cables, conexiones y el sistema de retorno de corriente.'],
+  ],
+};
+const generalSafety = [
+  'Mantén el área limpia, ordenada y libre de obstáculos.',
+  'Evita soldar cerca de sustancias o materiales inflamables.',
+  'Comprueba que las piezas estén bien sujetas antes de soldar.',
+  'No trabajes en espacios confinados sin evaluación, autorización y controles específicos.',
+  'Suspende el trabajo si detectas condiciones inseguras.',
+];
 
 function Brand({ onHome }) {
   return <button className="brand" onClick={onHome} aria-label="WeldTech, ir al inicio"><span className="brand-mark"><Flame size={22} strokeWidth={2.2}/></span><span><b>Weld<span>Tech</span></b><small>Parámetros de soldadura</small></span></button>;
@@ -252,6 +280,7 @@ function App() {
               <section className="manufacturer-spec result-details"><div className="details-heading"><span className="details-icon"><BookOpen size={16}/></span><div><b>Fuente técnica de referencia</b><small>{consumableRecord?.classification} · {consumableRecord?.diameter_mm ?? '—'} mm · ficha del consumible</small></div></div><div className="detail-chips"><span><b>Tipo de soldadura</b>Soldadura en Filete</span><span><b>Posición</b>{positionRecord?.code}</span><span><b>Material</b>{materialRecord?.standard ?? materialRecord?.name}</span><span><b>Espesor</b>{thickness}</span></div><p className="spec-context"><Info size={14}/><span>No hay un rango específico de la matriz del proyecto para esta combinación. La ficha técnica identifica el consumible y sirve como fuente de consulta; sus rangos generales no se presentan como recomendación para este trabajo. Revisa el WPS aplicable o consulta a personal calificado.</span></p><div className="source-links">{consumableSpec.source && safeExternalUrl(consumableSpec.source.url) && <a href={safeExternalUrl(consumableSpec.source.url)} target="_blank" rel="noreferrer"><BookOpen size={14}/>{consumableSpec.source.title} · {consumableSpec.source.publisher}<ArrowUpRight size={13}/></a>}{isGmaw && <a href="https://esab.com/it/eur_it/products-solutions/product/filler-metals/mild-steel/mig-wires-tig-rods-gmaw-gtaw/purus-46-cf/" target="_blank" rel="noreferrer"><BookOpen size={14}/>ESAB · mezcla de gas M21 para ER70S-6<ArrowUpRight size={13}/></a>}</div></section>
             </> : <div className={`no-recommendation ${queryStatus}`}><span><Info size={18}/></span><div><b>{queryStatus === 'loading' ? 'Buscando en recomendaciones verificadas…' : queryStatus === 'error' ? 'No se pudo completar la consulta' : consulted ? 'No hay coincidencia verificada para esta selección' : 'Completa los filtros y consulta la base técnica'}</b><small>{queryStatus === 'error' ? 'Inténtalo de nuevo en un momento.' : 'WeldTech no estima ni inventa valores. Revisa una ficha técnica del fabricante o consulta con personal calificado.'}</small>{queryStatus === 'empty' && <button onClick={() => navigate('Normas')}>Ver normas y fuentes <ArrowRight size={14}/></button>}</div></div>}
             <div className="result-caution"><Info size={16}/><p>Las recomendaciones no sustituyen un WPS aprobado, las instrucciones del fabricante ni el criterio de personal calificado.</p></div>
+            {processRecord?.code && <ProcessSafetyRecommendations process={processRecord.code}/>}
           </div>
         </section>
       </div>
@@ -288,6 +317,16 @@ function App() {
 
 function SelectField({ label, icon, value, options, onChange }) { return <label className="field"><span className="field-label"><i>{icon}</i>{label}</span><span className="select-wrap"><select value={value} onChange={e=>onChange(e.target.value)}>{options.map(o=>{const option=typeof o==='string'?{value:o,label:o}:o;return <option key={option.value} value={option.value}>{option.label}</option>;})}</select><ChevronDown size={15}/></span></label>; }
 function Metric({ icon, label, value, note }) { return <div className="metric"><span className="metric-icon">{icon}</span><div><small>{label}</small><b>{value}</b><em>{note}</em></div></div>; }
+function ProcessSafetyRecommendations({ process }) {
+  const items = safetyByProcess[process];
+  if (!items) return null;
+  return <section className="process-safety-panel" aria-labelledby="process-safety-title">
+    <div className="process-safety-heading"><span className="process-safety-icon"><ShieldCheck size={18}/></span><div><span className="section-kicker">PREVENCIÓN EN EL TALLER</span><h3 id="process-safety-title">Recomendaciones de seguridad según el proceso de soldadura</h3><p>Para el proceso <b>{process}</b> · se actualizan al cambiar el proceso.</p></div></div>
+    <div className="process-safety-grid">{items.map(([title, text], index) => <article className="process-safety-item" key={title}><span>{String(index + 1).padStart(2,'0')}</span><div><b>{title}</b><p>{text}</p></div></article>)}</div>
+    <div className="process-safety-general"><b>Recomendaciones generales</b><ul>{generalSafety.map(item => <li key={item}>{item}</li>)}</ul></div>
+    <p className="process-safety-note"><Info size={14}/> Orientación preventiva. Aplica también el procedimiento, la evaluación de riesgos y las reglas de seguridad del taller.</p>
+  </section>;
+}
 function StandardCard({ code, title, type, text, icon, number, href }) { return <article className="standard-card"><div className="standard-top"><span className="standard-icon">{icon}</span><span className="standard-number">{number}</span></div><span className="standard-type">{type}</span><h3>{title}</h3><b className="standard-code">{code}</b><p>{text}</p><div className="standard-bottom">{href?<a href={safeExternalUrl(href)} target="_blank" rel="noreferrer">VER EN AWS <ArrowUpRight size={14}/></a>:<span>CONSULTA FICHA DEL PRODUCTO</span>}<ArrowDownRight size={17}/></div></article>; }
 
 createRoot(document.getElementById('root')).render(<App/>);
