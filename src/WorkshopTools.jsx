@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, AlertTriangle, BookOpen, ClipboardCheck, ClipboardList, Download, FileDown, FileText, Gauge, Info, Printer, ShieldCheck, Wind } from 'lucide-react';
+import { Activity, AlertTriangle, BookOpen, ClipboardCheck, ClipboardList, Download, FileDown, FileText, Gauge, Info, Printer, Save, ShieldCheck, Wind } from 'lucide-react';
 import { supabase } from './lib/supabase';
 
 
