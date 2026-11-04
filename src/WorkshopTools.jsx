@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, AlertTriangle, BookOpen, Check, ClipboardCheck, ClipboardList, Download, FileDown, FileText, Gauge, Info, Printer, Save, ShieldCheck, Wind } from 'lucide-react';
+import { Activity, AlertTriangle, BookOpen, ClipboardCheck, ClipboardList, Download, FileDown, FileText, Gauge, Info, Printer, ShieldCheck, Wind } from 'lucide-react';
 import { supabase } from './lib/supabase';
 
 
@@ -23,7 +23,6 @@ export default function WorkshopTools({ selection }) {
   const [current, setCurrent] = useState('');
   const [travelSpeed, setTravelSpeed] = useState('');
   const [efficiency, setEfficiency] = useState('');
-  const [safety, setSafety] = useState({});
   const [record, setRecord] = useState({ client_name: '', component_name: '', operator_name: '', process_code: '', material: '', thickness_mm: '', position_code: '', consumable: '', current_a: '', voltage_v: '', travel_speed_mm_min: '', outcome: '', notes: '' });
   const [rows, setRows] = useState([]);
   const [status, setStatus] = useState('');
@@ -70,8 +69,32 @@ export default function WorkshopTools({ selection }) {
   }
 
   const processSafety = process === 'GMAW'
-    ? ['Verificar estanqueidad de mangueras y conexiones de gas.', 'Revisar regulador, cilindro asegurado y estado de válvulas.', 'Asegurar ventilación y revisar el riesgo de desplazamiento de oxígeno.']
-    : ['Verificar aislamiento y estado del portaelectrodos y cables.', 'Asegurar extracción de humos y ventilación adecuadas.', 'Manejar E6011/E7018 según almacenamiento y ficha del fabricante.'];
+    ? [
+        ['Mangueras de gas', 'Revisa que no tengan grietas, cortes ni conexiones flojas que puedan ocasionar fugas.'],
+        ['Regulador y caudalímetro', 'Verifica su estado y funcionamiento para controlar el suministro del gas de protección.'],
+        ['Cilindro de gas', 'Mantenlo vertical, asegurado y alejado de fuentes de calor y posibles golpes.'],
+        ['Detección de fugas', 'Comprueba la estanqueidad con un detector apropiado; no uses una llama.'],
+        ['Antorcha de soldadura', 'Revisa la boquilla, el difusor y el cuello para evitar obstrucciones.'],
+        ['Extracción de humos', 'Usa ventilación adecuada o extracción localizada para controlar los humos.'],
+        ['Protección personal', 'Usa careta, guantes, ropa de protección y calzado de seguridad adecuados.'],
+        ['Seguridad eléctrica', 'Inspecciona cables, conexiones y el sistema de retorno de corriente.'],
+      ]
+    : [
+        ['Portaelectrodos', 'Verifica que el aislamiento esté íntegro, sin grietas ni partes conductoras expuestas.'],
+        ['Cables de soldadura', 'Inspecciona que no tengan cortes, empalmes deficientes ni conductores expuestos.'],
+        ['Extracción de humos', 'Mantén ventilación adecuada o extracción localizada para evitar acumulación de humos.'],
+        ['Humos del electrodo', 'Presta atención a los humos de revestimientos como E6011 y E7018.'],
+        ['Protección personal', 'Usa careta con filtro adecuado, guantes de cuero, ropa resistente a chispas y calzado de seguridad.'],
+        ['Riesgo de incendio', 'Retira materiales inflamables y mantén un extintor apropiado cerca del área.'],
+        ['Conexión eléctrica', 'Comprueba las conexiones de la máquina y que el cable de retorno esté instalado correctamente.'],
+      ];
+  const generalSafety = [
+    'Mantén el área limpia, ordenada y libre de obstáculos.',
+    'Evita soldar cerca de sustancias o materiales inflamables.',
+    'Comprueba que las piezas estén bien sujetas antes de soldar.',
+    'No trabajes en espacios confinados sin evaluación, autorización y controles específicos.',
+    'Suspende el trabajo si detectas condiciones inseguras.',
+  ];
 
   async function saveRecord(event) {
     event.preventDefault(); setLoading(true); setStatus('');
@@ -111,7 +134,7 @@ export default function WorkshopTools({ selection }) {
 
       <section className="wt-section"><div className="wt-section-heading"><span className="wt-icon"><Gauge/></span><div><span className="section-kicker">CÁLCULO INTERACTIVO</span><h2>Aporte térmico</h2></div></div><div className="heat-layout"><div className="heat-form"><Field label="Corriente (A)" type="number" min="0" step="any" value={current} onChange={setCurrent} placeholder="Dato de máquina"/><Field label="Voltaje (V)" type="number" min="0" step="any" value={voltage} onChange={setVoltage} placeholder="Dato de máquina"/><Field label="Velocidad de avance (mm/min)" type="number" min="0" step="any" value={travelSpeed} onChange={setTravelSpeed} placeholder="Medida durante el trabajo"/><Field label="Eficiencia térmica (η, 0–1)" type="number" min="0" step="any" value={efficiency} onChange={setEfficiency} placeholder="Según código/WPS"/></div><div className="heat-result"><span className="heat-result-icon"><Activity/></span><div><small>ENERGÍA DE ARCO</small><b>{heatInput ? `${heatInput.arcEnergy.toFixed(2)} kJ/mm` : 'Ingresa corriente, voltaje y velocidad'}</b><small>APORTE TÉRMICO (con η)</small><b>{heatInput?.corrected != null ? `${heatInput.corrected.toFixed(2)} kJ/mm` : 'Completa η para aplicar el factor'}</b></div></div></div><p className="wt-inline-note"><Info size={16}/> Fórmula: Q = η × V × I × 60 / (1000 × velocidad). El factor η depende del código/procedimiento aplicable; compáralo con sus límites antes de decidir si es aceptable.</p></section>
 
-      <section className="wt-section"><div className="wt-section-heading"><span className="wt-icon"><ShieldCheck/></span><div><span className="section-kicker">ANTES DE SOLDAR</span><h2>Checklist de seguridad · {process || 'SMAW'}</h2></div></div><div className="safety-list">{processSafety.map((item,index) => <label key={item} className="safety-check"><input type="checkbox" checked={Boolean(safety[`${process}-${index}`])} onChange={event => setSafety({ ...safety, [`${process}-${index}`]: event.target.checked })}/><span className="check-box"><Check size={14}/></span><span>{item}</span></label>)}</div><p className="wt-inline-note"><Wind size={16}/> Completa las verificaciones aplicables al procedimiento y al análisis de riesgo del taller. Esta lista no sustituye la evaluación de seguridad.</p></section>
+      <section className="wt-section"><div className="wt-section-heading"><span className="wt-icon"><ShieldCheck/></span><div><span className="section-kicker">PREVENCIÓN EN EL TALLER</span><h2>Recomendaciones de seguridad según el proceso de soldadura</h2><p className="safety-process-caption">Mostrando recomendaciones para <b>{process || 'SMAW'}</b>. Cambian automáticamente con el proceso seleccionado en Parámetros.</p></div></div><div className="safety-recommendation-grid">{processSafety.map(([title, text], index) => <article className="safety-recommendation" key={title}><span className="safety-number">{String(index + 1).padStart(2, '0')}</span><div><h3>{title}</h3><p>{text}</p></div></article>)}</div><div className="safety-general"><div className="safety-general-heading"><Wind size={18}/><div><b>Recomendaciones generales</b><span>Aplican independientemente del proceso</span></div></div><ul>{generalSafety.map(item => <li key={item}>{item}</li>)}</ul></div><p className="wt-inline-note"><Info size={16}/> Estas recomendaciones son orientación preventiva. Aplica además el procedimiento, la evaluación de riesgos y las reglas de seguridad del taller.</p></section>
 
       <section className="wt-section history-section"><div className="wt-section-heading"><span className="wt-icon"><ClipboardList/></span><div><span className="section-kicker">TRAZABILIDAD DEL TALLER</span><h2>Registrar trabajo realizado</h2></div></div><form className="job-form" onSubmit={saveRecord}><Field label="Cliente" value={record.client_name} onChange={v=>setRecord({...record,client_name:v})} placeholder="Ej. La Calera S.A.C." required/><Field label="Estructura o componente" value={record.component_name} onChange={v=>setRecord({...record,component_name:v})} placeholder="Componente fabricado" required/><Field label="Operario o practicante" value={record.operator_name} onChange={v=>setRecord({...record,operator_name:v})} placeholder="Nombre completo" required/><Field label="Resultado / inspección" value={record.outcome} onChange={v=>setRecord({...record,outcome:v})} placeholder="Resultado final" required/><Field label="Proceso" value={record.process_code || process} onChange={v=>setRecord({...record,process_code:v})} placeholder="SMAW / GMAW"/><Field label="Material" value={record.material || material} onChange={v=>setRecord({...record,material:v})} placeholder="Material base"/><Field label="Espesor (mm)" type="number" min="0" step="any" value={record.thickness_mm} onChange={v=>setRecord({...record,thickness_mm:v})} placeholder="mm"/><Field label="Posición" value={record.position_code || position} onChange={v=>setRecord({...record,position_code:v})} placeholder="Posición de trabajo"/><Field label="Consumible" value={record.consumable || consumable} onChange={v=>setRecord({...record,consumable:v})} placeholder="Clasificación / diámetro"/><Field label="Corriente final (A)" type="number" min="0" step="any" value={record.current_a} onChange={v=>setRecord({...record,current_a:v})} placeholder="A"/><Field label="Voltaje final (V)" type="number" min="0" step="any" value={record.voltage_v} onChange={v=>setRecord({...record,voltage_v:v})} placeholder="V"/><Field label="Velocidad (mm/min)" type="number" min="0" step="any" value={record.travel_speed_mm_min} onChange={v=>setRecord({...record,travel_speed_mm_min:v})} placeholder="mm/min"/><label className="wt-field notes-field"><span>Consumibles, parámetros y observaciones</span><textarea value={record.notes} onChange={event=>setRecord({...record,notes:event.target.value})} placeholder="Anota datos adicionales del trabajo"/></label><div className="job-form-actions"><span>{status || (session?.user?.app_metadata?.role === 'admin' ? 'Sesión de administración activa' : 'Inicia sesión como Admin para guardar registros')}</span><button className="button-primary" disabled={loading || historyReady !== true || session?.user?.app_metadata?.role !== 'admin'}><Save size={16}/>{loading ? 'Guardando…' : 'Guardar trabajo'}</button></div></form>
         <div className="history-toolbar"><b>Historial reciente <small>({rows.length})</small></b><div><button className="admin-secondary" disabled={!rows.length} onClick={()=>exportHistoryExcel(rows)}><Download size={15}/> Excel</button><button className="admin-secondary" disabled={!rows.length} onClick={()=>print('history')}><FileDown size={15}/> PDF</button></div></div>

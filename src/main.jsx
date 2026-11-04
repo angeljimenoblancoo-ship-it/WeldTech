@@ -233,7 +233,7 @@ function App() {
       <div className="page-container"><div className="params-layout">
         <section className="panel filter-panel"><div className="panel-title"><span className="panel-icon"><SlidersHorizontal size={18}/></span><div><h2>Datos del trabajo</h2><small>Define las condiciones de tu consulta</small></div><span className="step-pill">PASO 01</span></div>
           <div className="filter-form">
-            <SelectField label="Proceso" icon={<Zap size={17}/>} value={process} options={(catalogs?.weld_processes ?? []).map(row => ({ value: row.id, label: row.code }))} onChange={changeProcess}/>
+            <SelectField label="Proceso" icon={<Zap size={17}/>} value={process} options={(catalogs?.weld_processes ?? []).map(row => ({ value: row.id, label: row.code }))} onChange={value => { changeProcess(value); }} />
             <SelectField label="Material" icon={<Database size={17}/>} value={material} options={(catalogs?.weld_materials ?? []).map(row => ({ value: row.id, label: row.name }))} onChange={value => { setMaterial(value); resetConsultation(); }}/>
             <SelectField label="Espesor" icon={<Activity size={17}/>} value={thickness} options={thicknesses} onChange={value => { setThickness(value); resetConsultation(); }}/>
             <SelectField label="Tipo de soldadura" icon={<ChevronRight size={17}/>} value={joint} options={(catalogs?.weld_joint_types ?? []).filter(row => row.code === 'FILLET').map(row => ({ value: row.id, label: 'Soldadura en Filete' }))} onChange={value => { setJoint(value); resetConsultation(); }}/>
