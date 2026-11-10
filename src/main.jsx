@@ -6,7 +6,7 @@ import AdminPanel from './AdminPanel';
 const WorkshopTools = lazy(() => import('./WorkshopTools'));
 const InspectionGuide = lazy(() => import('./InspectionGuide'));
 import { checkSupabaseConnection, findConsumableSpecification, findRecommendations, isSupabaseConfigured, loadWeldCatalogs, safeExternalUrl } from './lib/supabase';
-const thicknesses = ['1.2 mm', '1.5 mm', '2.0 mm', '1/8″ · 3.2 mm', '1/4″ · 6.35 mm', '3/8″ · 9.5 mm', '1/2″ · 12.7 mm'];
+const thicknesses = ['1.2 mm', '1.5 mm', '1/4″ · 6.35 mm', '3/8″ · 9.5 mm', '1/2″ · 12.7 mm'];
 const safetyByProcess = {
   SMAW: [
     ['Portaelectrodos', 'Verifica que el aislamiento esté íntegro, sin grietas ni partes conductoras expuestas.'],
