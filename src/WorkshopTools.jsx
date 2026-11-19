@@ -33,13 +33,6 @@ export default function WorkshopTools({ selection }) {
     return () => listener.subscription.unsubscribe();
   }, []);
 
-  useEffect(() => {
-    if (recommendation?.current_min_a != null && recommendation?.current_max_a != null) setCurrent(String(Math.round((Number(recommendation.current_min_a) + Number(recommendation.current_max_a)) / 2)));
-    else setCurrent('');
-    if (recommendation?.voltage_min_v != null && recommendation?.voltage_max_v != null) setVoltage(String(Math.round((Number(recommendation.voltage_min_v) + Number(recommendation.voltage_max_v)) / 2)));
-    else setVoltage('');
-  }, [recommendation]);
-
   const refresh = async () => {
     if (!supabase) { setHistoryReady(false); return; }
     if (session?.user?.app_metadata?.role !== 'admin') return;
