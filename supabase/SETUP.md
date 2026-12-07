@@ -1,12 +1,12 @@
 # WeldTech · configuración de Supabase
 
-El proyecto `bltmsoetoxtfrffsgdje` ya está creado en la organización Marce. La región es São Paulo. Las migraciones `20261020175005_initial_weldtech_schema.sql` y `20261020175255_optimize_rls_and_fk_indexes.sql` están aplicadas.
+El proyecto de Supabase (por ejemplo `tu-project-id`) se configura en tu organización de Supabase. Aplica las migraciones en `supabase/migrations/` en orden cronológico.
 
 ## Aplicación local
 
 La raíz del proyecto contiene `.env.local` con `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. El archivo se ignora en Git. Para reconstruir el archivo en otra computadora, copia `.env.example` como `.env.local` y obtén ambos valores de **Project Settings → API**. Reinicia Vite después de modificar variables.
 
-Estas variables se entregan al navegador y deben ser únicamente la URL y la clave publicable `sb_publishable_...`. Nunca pongas `service_role`, `sb_secret_...` ni la contraseña de la base de datos en una variable `VITE_*`.
+Estas variables se entregan al navegador y deben ser únicamente la URL (`https://tu-project-id.supabase.co`) y la clave publicable de ejemplo (`sb_publishable_tu-clave-aqui`). Nunca pongas `service_role`, `sb_secret_...` ni la contraseña de la base de datos en una variable `VITE_*`.
 
 ## Dar acceso al primer administrador
 
